@@ -1,0 +1,55 @@
+title: Suspicious Process Injection via Common Techniques
+id: b4d8f2e6-3a1c-4e7b-a9d2-5c8e1f3b7a2d
+status: stable
+description: |
+  Detects common process injection patterns using Windows API calls or
+  command-line indicators associated with shellcode injection, DLL injection,
+  and process hollowing. Covers CreateRemoteThread, VirtualAllocEx, and
+  WriteProcessMemory patterns visible in Sysmon event data.
+author: ClockworkZMP
+date: 2026-06-13
+references:
+  - https://attack.mitre.org/techniques/T1055/
+tags:
+  - attack.defense_evasion
+  - attack.privilege_escalation
+  - attack.t1055
+logsource:
+  product: windows
+  service: sysmon
+  definition: 'Requires Sysmon Event ID 8 (CreateRemoteThread) and Event ID 10 (ProcessAccess)'
+detection:
+  selection_remote_thread:
+    EventID: 8
+    TargetImage|endswith:
+      - '\lsass.exe'
+      - '\svchost.exe'
+      - '\explorer.exe'
+      - '\winlogon.exe'
+      - '\csrss.exe'
+    SourceImage|endswith:
+      - '\powershell.exe'
+      - '\cmd.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\mshta.exe'
+  selection_process_access:
+    EventID: 10
+    TargetImage|endswith: '\lsass.exe'
+    GrantedAccess|contains:
+      - '0x1010'
+      - '0x1410'
+      - '0x1438'
+      - '0x143a'
+      - '0x1fffff'
+  condition: 1 of selection_*
+falsepositives:
+  - Security products (AV/EDR) accessing LSASS for monitoring
+  - Debuggers used by developers
+level: high
+fields:
+  - SourceImage
+  - TargetImage
+  - GrantedAccess
+  - StartModule
+  - User

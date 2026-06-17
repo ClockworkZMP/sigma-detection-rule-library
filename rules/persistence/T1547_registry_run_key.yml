@@ -1,0 +1,47 @@
+title: Persistence via Registry Run Keys
+id: f8b3d6a1-7e5c-4d2f-b4a9-6c1e5f8b3d6a
+status: stable
+description: |
+  Detects modification of common Windows registry Run keys used for persistence.
+  Malware frequently adds entries to HKCU or HKLM Run keys to survive reboots.
+  Covers both direct registry modifications (Sysmon EventID 13) and reg.exe usage.
+author: ClockworkZMP
+date: 2026-06-13
+references:
+  - https://attack.mitre.org/techniques/T1547/001/
+tags:
+  - attack.persistence
+  - attack.t1547.001
+logsource:
+  product: windows
+  service: sysmon
+detection:
+  selection_registry:
+    EventID: 13
+    TargetObject|contains:
+      - '\SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+      - '\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce'
+      - '\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run'
+      - '\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
+    Details|endswith:
+      - '.exe'
+      - '.dll'
+      - '.bat'
+      - '.ps1'
+      - '.vbs'
+  filter_known_software:
+    Image|endswith:
+      - '\OneDrive.exe'
+      - '\Teams.exe'
+      - '\Slack.exe'
+      - '\zoom.exe'
+  condition: selection_registry and not filter_known_software
+falsepositives:
+  - Software installation (Microsoft Office, security agents, etc.)
+  - Group Policy updates
+level: medium
+fields:
+  - Image
+  - TargetObject
+  - Details
+  - User

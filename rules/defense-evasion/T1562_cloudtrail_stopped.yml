@@ -1,0 +1,40 @@
+title: CloudTrail Logging Disabled
+id: a3c7e1f4-8b2d-4a6e-b9d5-1c3e7f2a8b4d
+status: stable
+description: |
+  Detects when CloudTrail logging is stopped via the AWS API. This is a
+  high-confidence defense evasion indicator — attackers disable logging to
+  operate without audit trail. Legitimate use is extremely rare.
+author: ClockworkZMP
+date: 2026-06-13
+references:
+  - https://attack.mitre.org/techniques/T1562/008/
+  - https://docs.aws.amazon.com/awscloudtrail/latest/APIReference/API_StopLogging.html
+tags:
+  - attack.defense_evasion
+  - attack.t1562.008
+  - attack.impact
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection:
+    eventSource: 'cloudtrail.amazonaws.com'
+    eventName:
+      - 'StopLogging'
+      - 'DeleteTrail'
+      - 'UpdateTrail'
+  filter_update_benign:
+    eventName: 'UpdateTrail'
+    requestParameters|contains: 'enableLogFileValidation'
+  condition: selection and not filter_update_benign
+falsepositives:
+  - Authorized infrastructure changes during maintenance windows (document and suppress)
+level: high
+fields:
+  - userIdentity.arn
+  - userIdentity.accountId
+  - sourceIPAddress
+  - userAgent
+  - requestParameters
+  - eventName

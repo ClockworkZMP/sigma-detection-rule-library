@@ -1,0 +1,48 @@
+title: PowerShell Encoded Command Execution
+id: c5e9a3f7-2b4d-4f8c-a1e6-3d7b2c4f8a1e
+status: stable
+description: |
+  Detects PowerShell execution using Base64 encoded commands (-EncodedCommand or -enc).
+  Encoded commands are frequently used to obfuscate malicious payloads delivered via
+  phishing, macro documents, or lateral movement. While some legitimate tooling uses
+  encoded commands, the combination with other indicators increases confidence.
+author: ClockworkZMP
+date: 2026-06-13
+references:
+  - https://attack.mitre.org/techniques/T1059/001/
+  - https://docs.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_powershell_exe
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.defense_evasion
+  - attack.t1027
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains:
+      - ' -EncodedCommand '
+      - ' -enc '
+      - ' -ec '
+      - ' -en '
+  filter_known_tools:
+    ParentImage|endswith:
+      - '\VeeamBackup.exe'
+      - '\SCCM.exe'
+  condition: selection and not filter_known_tools
+falsepositives:
+  - Software deployment tools (SCCM, Ansible, SolarWinds)
+  - PowerShell DSC (Desired State Configuration)
+  - Some monitoring agents
+level: medium
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - ParentCommandLine
+  - User
+  - LogonId

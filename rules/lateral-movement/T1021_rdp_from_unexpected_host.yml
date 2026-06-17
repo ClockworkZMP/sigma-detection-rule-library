@@ -1,0 +1,42 @@
+title: RDP Lateral Movement from Non-Admin Host
+id: d6f1b4e8-5c3a-4b9d-b2e7-4a8c3d5f9b2e
+status: stable
+description: |
+  Detects RDP connections (Event ID 4624, LogonType 10) originating from
+  workstations rather than jump servers or admin hosts. Lateral movement via
+  RDP is a common technique post-initial-access. Baseline expected RDP sources
+  and alert on deviations.
+author: ClockworkZMP
+date: 2026-06-13
+references:
+  - https://attack.mitre.org/techniques/T1021/001/
+  - https://docs.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624
+tags:
+  - attack.lateral_movement
+  - attack.t1021.001
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4624
+    LogonType: 10
+    AuthenticationPackageName: 'Negotiate'
+  filter_admin_hosts:
+    IpAddress|startswith:
+      - '10.0.100.'  # Replace with your jump server CIDR
+      - '10.0.101.'  # Replace with your PAM/bastion subnet
+  filter_local:
+    IpAddress: '127.0.0.1'
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - IT support staff connecting to user machines
+  - Legitimate remote work from approved home IPs
+  - Helpdesk tools using RDP-based protocols
+level: medium
+fields:
+  - TargetUserName
+  - IpAddress
+  - WorkstationName
+  - LogonType
+  - ProcessName

@@ -1,0 +1,35 @@
+title: Okta Brute Force Authentication Attempt
+id: 7e9a2c1d-4f8b-4a3e-b5d6-2c1e8f3a7b9d
+status: stable
+description: |
+  Detects a high volume of failed Okta authentication attempts against a single
+  user within a short time window, indicative of credential stuffing or brute force.
+  Threshold tuned for low false-positive rate in typical enterprise environments.
+author: ClockworkZMP
+date: 2026-06-13
+references:
+  - https://attack.mitre.org/techniques/T1110/
+  - https://developer.okta.com/docs/reference/api/event-types/
+tags:
+  - attack.credential_access
+  - attack.t1110
+  - attack.t1110.001
+logsource:
+  product: okta
+  service: okta
+detection:
+  selection:
+    eventType: 'user.session.start'
+    outcome.result: 'FAILURE'
+  timeframe: 5m
+  condition: selection | count() by actor.alternateId > 10
+falsepositives:
+  - User forgetting password and retrying repeatedly
+  - Automated testing frameworks during QA
+level: medium
+fields:
+  - actor.alternateId
+  - client.ipAddress
+  - client.geographicalContext.country
+  - outcome.reason
+  - debugContext.debugData.requestUri

@@ -1,0 +1,45 @@
+title: Suspicious Sudo Usage on Linux
+id: a1c4e8f2-9b6d-4a3e-b5f1-7c2e4a8f2b6d
+status: stable
+description: |
+  Detects suspicious sudo invocations on Linux systems, including running shells
+  as root, sudo -l enumeration, and sudoers file modification. Common post-exploitation
+  pattern after gaining initial foothold on Linux endpoints.
+author: ClockworkZMP
+date: 2026-06-13
+references:
+  - https://attack.mitre.org/techniques/T1548/003/
+tags:
+  - attack.privilege_escalation
+  - attack.t1548.003
+logsource:
+  product: linux
+  service: auditd
+detection:
+  selection_shell:
+    type: 'EXECVE'
+    a0: 'sudo'
+    a1|contains:
+      - '/bin/bash'
+      - '/bin/sh'
+      - '/bin/zsh'
+      - 'su -'
+  selection_enum:
+    type: 'EXECVE'
+    a0: 'sudo'
+    a1: '-l'
+  selection_sudoers_write:
+    type: 'PATH'
+    name|contains: '/etc/sudoers'
+    nametype: 'NORMAL'
+  condition: 1 of selection_*
+falsepositives:
+  - Authorized sysadmin operations
+  - Configuration management tools (Ansible, Puppet)
+level: medium
+fields:
+  - uid
+  - auid
+  - comm
+  - exe
+  - key

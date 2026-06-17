@@ -1,0 +1,47 @@
+title: LSASS Memory Dump via Common Tools
+id: 5c4b8f3e-1a2d-4e6f-b9c7-8d3e2f1a5b6c
+status: stable
+description: |
+  Detects attempts to dump LSASS memory using common credential dumping tools
+  such as Mimikatz, ProcDump, Task Manager export, or direct process access.
+  LSASS holds credential material including NTLM hashes and Kerberos tickets.
+author: ClockworkZMP
+date: 2026-06-13
+modified: 2026-06-13
+references:
+  - https://attack.mitre.org/techniques/T1003/001/
+  - https://lolbas-project.github.io/lolbas/OtherMSBinaries/Procdump/
+tags:
+  - attack.credential_access
+  - attack.t1003.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_procdump:
+    Image|endswith:
+      - '\procdump.exe'
+      - '\procdump64.exe'
+    CommandLine|contains: 'lsass'
+  selection_mimikatz:
+    CommandLine|contains|all:
+      - 'sekurlsa'
+      - 'logonpasswords'
+  selection_rundll_minidump:
+    Image|endswith: '\rundll32.exe'
+    CommandLine|contains|all:
+      - 'comsvcs.dll'
+      - 'MiniDump'
+  selection_sqldumper:
+    Image|endswith: '\sqldumper.exe'
+    CommandLine|contains: 'lsass'
+  condition: 1 of selection_*
+falsepositives:
+  - Authorized incident response using ProcDump
+  - Legitimate memory debugging by security teams
+level: high
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
